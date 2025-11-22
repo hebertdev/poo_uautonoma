@@ -1,0 +1,26 @@
+[
+    {
+        "cip": "12345678",
+        "nombre": "Juan",
+        "apellido": "Perez",
+        "dni": "11111111",
+        "rango": "Oficial",
+        "unidad": "Patrullaje"
+    },
+    {
+        "cip": "23456789",
+        "nombre": "Maria",
+        "apellido": "Gonzalez",
+        "dni": "22222222",
+        "rango": "Sargento",
+        "unidad": "Investigaciones"
+    },
+    {
+        "cip": "34567890",
+        "nombre": "Carlos",
+        "apellido": "Rodriguez",
+        "dni": "33333333",
+        "rango": "Teniente",
+        "unidad": "Operaciones Especiales"
+    }
+]
