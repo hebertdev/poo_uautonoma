@@ -36,3 +36,20 @@ CREATE TABLE interventions (
     FOREIGN KEY (citizen_id) REFERENCES citizen(id) ON DELETE CASCADE,
     FOREIGN KEY (police_id)  REFERENCES police(id)  ON DELETE CASCADE
 );
+
+CREATE TABLE badge_blacklist (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    badge      TEXT NOT NULL UNIQUE,
+    created_at TEXT DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE badge_blacklist_reports (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    badge_id   INTEGER NOT NULL,
+    citizen_id INTEGER NOT NULL,
+    description TEXT NOT NULL,
+    puntuacion  INTEGER NOT NULL CHECK (puntuacion BETWEEN 1 AND 5),
+    created_at  TEXT DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (badge_id)   REFERENCES badge_blacklist(id) ON DELETE CASCADE,
+    FOREIGN KEY (citizen_id) REFERENCES citizen(id)        ON DELETE CASCADE
+);

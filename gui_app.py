@@ -4,7 +4,9 @@ import import_sqlite
 from services.user_service import UserService
 from services.police_service import PoliceService
 from services.intervention_service import InterventionService
+from services.badge_service import BadgeService
 from models.intervencion import Intervencion
+from models.marbete import MarbetePolicial
 
 # Fix for High DPI displays on Windows
 try:
@@ -55,7 +57,7 @@ class MobileApp(tk.Tk):
         self.style.configure('Card.TFrame', background='white', relief='raised', borderwidth=1)
 
         # Inicializar pantallas
-        for F in (LoginScreen, HomeScreen, SearchPoliceScreen, AddInterventionScreen, MyInterventionsScreen):
+        for F in (LoginScreen, HomeScreen, SearchPoliceScreen, AddInterventionScreen, MyInterventionsScreen, ReportBadgeScreen):
             page_name = F.__name__
             frame = F(parent=self.container, controller=self)
             self.frames[page_name] = frame
@@ -148,9 +150,9 @@ class HomeScreen(BaseScreen):
         self.lbl_welcome = tk.Label(self.content, text="", font=('Segoe UI', 14), bg="#f0f2f5", fg="#333")
         self.lbl_welcome.pack(pady=20, anchor="w", padx=10)
 
-        # Botones de menú
         self.create_menu_button("Validar Policía", "SearchPoliceScreen", "#4CAF50")
         self.create_menu_button("Mis Intervenciones", None, "#FF9800", command=self.show_my_interventions)
+        self.create_menu_button("Reportar sin CIP (marbete)", "ReportBadgeScreen", "#9C27B0")
         
     def create_menu_button(self, text, target_screen, color, command=None):
         cmd = command if command else lambda: self.controller.show_frame(target_screen)
@@ -299,6 +301,84 @@ class SearchPoliceScreen(BaseScreen):
             add_screen.set_police(self.current_police)
             self.controller.show_frame("AddInterventionScreen")
 
+
+class ReportBadgeScreen(BaseScreen):
+    def __init__(self, parent, controller):
+        super().__init__(parent, controller)
+        self.create_header("Reportar por marbete", show_back=True)
+
+        self.content = tk.Frame(self, bg="#f0f2f5")
+        self.content.pack(fill="both", expand=True, padx=20, pady=20)
+
+        tk.Label(self.content, text="Marbete del policía:", bg="#f0f2f5").pack(anchor="w")
+        self.entry_badge = tk.Entry(self.content, font=("Helvetica", 14))
+        self.entry_badge.pack(fill="x", pady=5)
+
+        tk.Label(self.content, text="Descripción:", bg="#f0f2f5").pack(anchor="w")
+        self.txt_desc = tk.Text(self.content, height=4, font=("Helvetica", 11))
+        self.txt_desc.pack(fill="x", pady=5)
+
+        tk.Label(self.content, text="Puntuación (1-5):", bg="#f0f2f5").pack(anchor="w")
+        self.scale_score = tk.Scale(self.content, from_=1, to=5, orient="horizontal", bg="#f0f2f5", highlightthickness=0)
+        self.scale_score.set(3)
+        self.scale_score.pack(fill="x", pady=5)
+
+        btn_submit = tk.Button(self.content, text="Guardar reporte", bg="#4CAF50", fg="white", font=("Helvetica", 12, "bold"), relief="flat", command=self.submit)
+        btn_submit.pack(fill="x", pady=10)
+
+        self.summary_label = tk.Label(self.content, text="", bg="#f0f2f5", fg="#333", font=("Segoe UI", 11, "bold"))
+        self.summary_label.pack(anchor="w", pady=(10, 5))
+
+        self.listbox = tk.Listbox(self.content, font=("Segoe UI", 10))
+        self.listbox.pack(fill="both", expand=True, side="left")
+
+        scrollbar = tk.Scrollbar(self.content, orient="vertical", command=self.listbox.yview)
+        scrollbar.pack(fill="y", side="right")
+        self.listbox.config(yscrollcommand=scrollbar.set)
+
+    def submit(self):
+        badge = self.entry_badge.get().strip().upper()
+        if not badge:
+            messagebox.showwarning("Faltan datos", "Ingrese el marbete del policía.")
+            return
+
+        desc = self.txt_desc.get("1.0", tk.END).strip()
+        if not desc:
+            messagebox.showwarning("Faltan datos", "Ingrese una descripción.")
+            return
+
+        score = self.scale_score.get()
+        user = self.controller.usuario_logueado
+        if not user:
+            messagebox.showerror("Error", "No hay usuario logueado.")
+            return
+
+        try:
+            BadgeService.report_badge(badge, user._dni, desc, score)
+            messagebox.showinfo("Éxito", "Reporte registrado para este marbete.")
+            self.txt_desc.delete("1.0", tk.END)
+            self.scale_score.set(3)
+            self.load_reports(badge)
+        except Exception as e:
+            messagebox.showerror("Error", f"No se pudo registrar el reporte: {e}")
+
+    def load_reports(self, badge):
+        marbete = MarbetePolicial(badge)
+        rows = marbete.get_reportes()
+
+        self.listbox.delete(0, tk.END)
+        if not rows:
+            self.summary_label.config(text="Sin reportes para este marbete.")
+            return
+
+        total = len(rows)
+        promedio = round(sum(row["puntuacion"] for row in rows) / total, 2)
+        self.summary_label.config(text=f"Reportes: {total}  Promedio: {promedio}/5")
+
+        for row in rows:
+            nombre = f'{row["nombre"]} {row["apellido"]}'
+            texto = f'{row["puntuacion"]}/5 - {nombre}: {row["description"]}'
+            self.listbox.insert(tk.END, texto)
 
 class AddInterventionScreen(BaseScreen):
     def __init__(self, parent, controller):
