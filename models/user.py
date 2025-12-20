@@ -1,6 +1,5 @@
 from models.base import Persona
 
-
 class Usuario(Persona):
     
     total_usuarios = 0
@@ -8,7 +7,7 @@ class Usuario(Persona):
     def __init__(self, nombre, apellido, dni, email):
         super().__init__(nombre, apellido, dni)
         self.__email = email
-        self.__intervenciones_registradas = []
+        # No stored interventions in memory, fetching from DB
         self.__id_usuario = self.__generar_id_usuario()
         Usuario.total_usuarios += 1
     
@@ -19,15 +18,23 @@ class Usuario(Persona):
 
     def get_intervenciones_registradas(self):
         """Retorna las intervenciones registradas por el usuario"""
-        return self.__intervenciones_registradas.copy()
+        from services.intervention_service import InterventionService
+        return InterventionService.get_interventions_by_citizen(self._dni)
     
 
     def registrar_intervencion(self, intervencion):
-        self.__intervenciones_registradas.append(intervencion)
+        from services.intervention_service import InterventionService
+        InterventionService.create_intervention(
+            intervencion.get_id_policia(),
+            self._dni,
+            intervencion.get_descripcion(),
+            intervencion.get_puntuacion(),
+            intervencion.get_evidencia()
+        )
     
     def obtener_total_registros(self):
         """Retorna el total de intervenciones registradas por el usuario"""
-        return len(self.__intervenciones_registradas)
+        return len(self.get_intervenciones_registradas())
     
     # Sobrescritura de método (polimorfismo)
     def mostrar_info_basica(self):

@@ -1,24 +1,35 @@
 from models.base import Persona
 
-
 class Policia(Persona):
     def __init__(self, id_policia, nombre, apellido, dni, rango, unidad):
         super().__init__(nombre, apellido, dni)
         self.__id_policia = id_policia
         self.__rango = rango
         self.__unidad = unidad
-        self.__intervenciones = [] 
-        self.__valoracion_promedio = 0.0
+        # Note: We don't store interventions in memory anymore to ensure we always get fresh data from DB
     
     def get_intervenciones(self):
-        return self.__intervenciones.copy() 
+        from services.intervention_service import InterventionService
+        return InterventionService.get_interventions_by_police(self.__id_policia)
     
     def get_valoracion_promedio(self):
-        return self.__valoracion_promedio
+        intervenciones = self.get_intervenciones()
+        if not intervenciones:
+            return 0.0
+        
+        total_puntuacion = sum(intervencion.get_puntuacion() for intervencion in intervenciones)
+        return round(total_puntuacion / len(intervenciones), 2)
     
     def agregar_intervencion(self, intervencion):
-        self.__intervenciones.append(intervencion)
-        self.__calcular_valoracion_promedio()
+        from services.intervention_service import InterventionService
+        # Save to DB
+        InterventionService.create_intervention(
+            self.__id_policia,
+            intervencion.get_usuario().get_dni(),
+            intervencion.get_descripcion(),
+            intervencion.get_puntuacion(),
+            intervencion.get_evidencia()
+        )
     
     def get_id_policia(self):
         return self.__id_policia
@@ -29,24 +40,16 @@ class Policia(Persona):
     def get_unidad(self):
         return self.__unidad
     
-    def __calcular_valoracion_promedio(self):
-        """Calcula la valoración promedio de todas las intervenciones"""
-        if not self.__intervenciones:
-            self.__valoracion_promedio = 0.0
-            return
-        
-        total_puntuacion = sum(intervencion.get_puntuacion() for intervencion in self.__intervenciones)
-        self.__valoracion_promedio = round(total_puntuacion / len(self.__intervenciones), 2)
-    
     def obtener_estadisticas(self):
         """Retorna un diccionario con las estadísticas del policía"""
-        total_intervenciones = len(self.__intervenciones)
-        intervenciones_buenas = sum(1 for i in self.__intervenciones if i.get_puntuacion() >= 4)
-        intervenciones_malas = sum(1 for i in self.__intervenciones if i.get_puntuacion() <= 2)
+        intervenciones = self.get_intervenciones()
+        total_intervenciones = len(intervenciones)
+        intervenciones_buenas = sum(1 for i in intervenciones if i.get_puntuacion() >= 4)
+        intervenciones_malas = sum(1 for i in intervenciones if i.get_puntuacion() <= 2)
         
         return {
             'total_intervenciones': total_intervenciones,
-            'valoracion_promedio': self.__valoracion_promedio,
+            'valoracion_promedio': self.get_valoracion_promedio(),
             'intervenciones_buenas': intervenciones_buenas,
             'intervenciones_malas': intervenciones_malas
         }

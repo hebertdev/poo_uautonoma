@@ -1,9 +1,6 @@
 class Intervencion:
-    _contador_id = 0
-    
-    def __init__(self, id_policia, usuario, descripcion, puntuacion):
-        Intervencion._contador_id += 1
-        self.__id_intervencion = f"INT-{Intervencion._contador_id:04d}"
+    def __init__(self, id_policia, usuario, descripcion, puntuacion, id_intervencion=None):
+        self.__id_intervencion = id_intervencion
         self.__id_policia = id_policia
         self.__usuario = usuario
         self.__descripcion = descripcion
@@ -22,6 +19,18 @@ class Intervencion:
     def get_id_intervencion(self):
         """Retorna el ID de la intervencion"""
         return self.__id_intervencion
+    
+    def get_id_policia(self):
+        return self.__id_policia
+
+    def get_descripcion(self):
+        return self.__descripcion
+        
+    def get_usuario(self):
+        return self.__usuario
+        
+    def get_evidencia(self):
+        return self.__evidencia
     
     def get_puntuacion(self):
         """Retorna la puntuacion de la intervencion"""
