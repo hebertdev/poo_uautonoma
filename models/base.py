@@ -1,4 +1,6 @@
-class Persona:
+from models.interfaces import IMostrable
+
+class Persona(IMostrable):
     def __init__(self, nombre, apellido, dni):
         self._nombre = nombre
         self._apellido = apellido
